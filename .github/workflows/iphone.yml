@@ -24,12 +24,37 @@ jobs:
           set -o pipefail
           sudo xcode-select -s /Applications/Xcode_26.4.app
           xcodebuild -version
+          xcodebuild -resolvePackageDependencies \
+            -project Lume.xcodeproj \
+            -scheme Lume \
+            -derivedDataPath build
+          python3 - << 'PY'
+          from pathlib import Path
+          p = Path("build/SourcePackages/checkouts/AetherEngine/Sources/AetherEngine/Diagnostics/PerFrameBenchmark.swift")
+          t = p.read_text()
+          old = """return nals.flatMap { nal in
+              [UInt8(nal.count >> 24 & 0xFF), UInt8(nal.count >> 16 & 0xFF), UInt8(nal.count >> 8 & 0xFF),
+               UInt8(nal.count & 0xFF)] + nal
+          }"""
+          new = """return nals.flatMap { (nal: [UInt8]) -> [UInt8] in
+              let hi = UInt8((nal.count >> 24) & 0xFF)
+              let mh = UInt8((nal.count >> 16) & 0xFF)
+              let ml = UInt8((nal.count >> 8) & 0xFF)
+              let lo = UInt8(nal.count & 0xFF)
+              return [hi, mh, ml, lo] + nal
+          }"""
+          if old not in t:
+              raise SystemExit("Stelle nicht gefunden")
+          p.write_text(t.replace(old, new, 1))
+          print("Bibliothek gepatcht")
+          PY
           xcodebuild \
             -project Lume.xcodeproj \
             -scheme Lume \
             -configuration Sideload \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
+            -disableAutomaticPackageResolution \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="-" \
