@@ -1,0 +1,48 @@
+name: Vexo iPhone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nachbar-Projekte
+        run: |
+          cd ..
+          git clone --depth 1 https://github.com/bilipp/LumeEngine.git
+          git clone --depth 1 https://github.com/bilipp/LumeRecorder.git
+          git clone --depth 1 https://github.com/bilipp/LumeCloud.git
+
+      - name: Bauen
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Lume.xcodeproj \
+            -scheme Lume \
+            -configuration Sideload \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM=""
+
+      - name: IPA packen
+        run: |
+          APP=$(find build/Build/Products -name 'Lume.app' -type d | head -1)
+          test -n "$APP"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Vexo.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vexo-iphone
+          path: Vexo.ipa
