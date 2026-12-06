@@ -28,10 +28,12 @@ jobs:
             -project Lume.xcodeproj \
             -scheme Lume \
             -derivedDataPath build
+          chmod -R u+w build/SourcePackages/checkouts/AetherEngine
           python3 - << 'PY'
           import re
           from pathlib import Path
           p = Path("build/SourcePackages/checkouts/AetherEngine/Sources/AetherEngine/Diagnostics/PerFrameBenchmark.swift")
+          p.chmod(0o644)
           t = p.read_text()
           new = """return nals.flatMap { (nal: [UInt8]) -> [UInt8] in
                       let hi = UInt8((nal.count >> 24) & 0xFF)
